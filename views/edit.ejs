@@ -1,0 +1,148 @@
+<%- include('partials/header') %>
+
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-7">
+
+      <div class="d-flex align-items-center mb-4">
+        <a href="/" class="btn btn-sm btn-outline-secondary me-3">
+          <i class="bi bi-arrow-left me-1"></i>Back
+        </a>
+        <h1 class="h4 fw-bold text-success mb-0">
+          <i class="bi bi-pencil-square me-2"></i>Edit Tree
+        </h1>
+      </div>
+
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-primary text-white fw-semibold">
+          <i class="bi bi-pencil me-2"></i>Chỉnh sửa: <%= tree.treename %>
+        </div>
+        <div class="card-body p-4">
+
+          <% if (errors.length > 0) { %>
+            <div class="alert alert-danger py-2">
+              <ul class="mb-0">
+                <% errors.forEach(e => { %><li><%= e %></li><% }) %>
+              </ul>
+            </div>
+          <% } %>
+
+          <form action="/edit/<%= tree._id %>" method="POST"
+                enctype="multipart/form-data" novalidate id="editForm">
+
+            <!-- Tree Name -->
+            <div class="mb-3">
+              <label class="form-label fw-medium">
+                Tree Name <span class="text-danger">*</span>
+              </label>
+              <input type="text" id="treename" name="treename"
+                class="form-control"
+                value="<%= tree.treename %>" required />
+              <div class="invalid-feedback">Tree Name is required.</div>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-3">
+              <label class="form-label fw-medium">
+                Description <span class="text-danger">*</span>
+              </label>
+              <textarea id="description" name="description"
+                class="form-control" rows="3" required
+              ><%= tree.description %></textarea>
+              <div class="invalid-feedback">Description is required.</div>
+            </div>
+
+            <!-- Image -->
+            <div class="mb-4">
+              <label class="form-label fw-medium">Image</label>
+
+              <!-- Ảnh hiện tại -->
+              <% if (tree.image) { %>
+              <div class="mb-2 d-flex align-items-center gap-3">
+                <img src="<%= tree.image %>" alt="current"
+                  class="img-thumbnail" style="max-height:80px"
+                  onerror="this.src='https://placehold.co/80x60/d8f3dc/2d6a4f?text=N/A'" />
+                <small class="text-muted">Ảnh hiện tại — để trống bên dưới để giữ nguyên</small>
+              </div>
+              <% } %>
+
+              <!-- Tab chọn kiểu -->
+              <ul class="nav nav-pills nav-sm mb-2" id="imgTab">
+                <li class="nav-item">
+                  <button type="button" class="nav-link active py-1 px-3"
+                    onclick="switchTab('upload', this)">
+                    <i class="bi bi-upload me-1"></i>Upload file mới
+                  </button>
+                </li>
+                <li class="nav-item">
+                  <button type="button" class="nav-link py-1 px-3"
+                    onclick="switchTab('url', this)">
+                    <i class="bi bi-link-45deg me-1"></i>URL ảnh mới
+                  </button>
+                </li>
+              </ul>
+
+              <!-- Upload file -->
+              <div id="tab-upload">
+                <input type="file" name="imageFile" id="imageFile"
+                  class="form-control" accept="image/*" />
+                <div id="previewWrap" class="mt-2 d-none">
+                  <img id="previewImg" src="#" alt="preview"
+                    class="img-thumbnail" style="max-height:100px" />
+                </div>
+              </div>
+
+              <!-- URL -->
+              <div id="tab-url" class="d-none">
+                <input type="text" name="imageUrl"
+                  class="form-control"
+                  placeholder="https://... hoặc /images/ten-file.jpg"
+                  value="<%= tree.image && !tree.image.startsWith('/images/') ? tree.image : '' %>" />
+              </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-primary px-4">
+                <i class="bi bi-save me-1"></i>Save Changes
+              </button>
+              <a href="/" class="btn btn-outline-secondary px-4">Cancel</a>
+            </div>
+
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(tab, btn) {
+  document.querySelectorAll('#imgTab .nav-link').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-upload').classList.toggle('d-none', tab !== 'upload');
+  document.getElementById('tab-url').classList.toggle('d-none', tab !== 'url');
+}
+
+document.getElementById('imageFile').addEventListener('change', function () {
+  const wrap = document.getElementById('previewWrap');
+  const img  = document.getElementById('previewImg');
+  if (this.files && this.files[0]) {
+    img.src = URL.createObjectURL(this.files[0]);
+    wrap.classList.remove('d-none');
+  }
+});
+
+document.getElementById('editForm').addEventListener('submit', function (e) {
+  let valid = true;
+  ['treename', 'description'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el.value.trim()) { el.classList.add('is-invalid'); valid = false; }
+    else el.classList.remove('is-invalid');
+  });
+  if (!valid) e.preventDefault();
+});
+</script>
+
+<%- include('partials/footer') %>

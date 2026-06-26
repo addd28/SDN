@@ -1,0 +1,275 @@
+<%- include('partials/header') %>
+
+<div class="container py-4">
+
+  <h1 class="text-center fw-bold text-success mb-4">
+    <i class="bi bi-tree-fill me-2"></i>Tree Shop
+  </h1>
+
+  <!-- ══ FORM THÊM CÂY ══════════════════════════════════════ -->
+  <div class="row justify-content-center mb-5">
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0">
+        <div class="card-header bg-success text-white fw-semibold">
+          <i class="bi bi-plus-circle me-2"></i>Add New Tree
+        </div>
+        <div class="card-body p-4">
+
+          <% if (errors.length > 0) { %>
+            <div class="alert alert-danger py-2">
+              <ul class="mb-0">
+                <% errors.forEach(e => { %><li><%= e %></li><% }) %>
+              </ul>
+            </div>
+          <% } %>
+
+          <form id="addForm" action="/add" method="POST"
+                enctype="multipart/form-data" novalidate>
+
+            <!-- Tree Name -->
+            <div class="mb-3">
+              <label class="form-label fw-medium">
+                Tree Name <span class="text-danger">*</span>
+              </label>
+              <input type="text" id="treename" name="treename"
+                class="form-control"
+                placeholder="e.g. Phong Lan"
+                value="<%= old.treename || '' %>" required />
+              <div class="invalid-feedback">Tree Name is required.</div>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-3">
+              <label class="form-label fw-medium">
+                Description <span class="text-danger">*</span>
+              </label>
+              <textarea id="description" name="description"
+                class="form-control" rows="3"
+                placeholder="Enter description..." required
+              ><%= old.description || '' %></textarea>
+              <div class="invalid-feedback">Description is required.</div>
+            </div>
+
+            <!-- Image: Upload hoặc URL -->
+            <div class="mb-4">
+              <label class="form-label fw-medium">Image</label>
+
+              <!-- Tab chọn kiểu nhập -->
+              <ul class="nav nav-pills nav-sm mb-2" id="imgTab">
+                <li class="nav-item">
+                  <button type="button" class="nav-link active py-1 px-3"
+                    onclick="switchTab('upload', this)">
+                    <i class="bi bi-upload me-1"></i>Upload file
+                  </button>
+                </li>
+                <li class="nav-item">
+                  <button type="button" class="nav-link py-1 px-3"
+                    onclick="switchTab('url', this)">
+                    <i class="bi bi-link-45deg me-1"></i>URL ảnh
+                  </button>
+                </li>
+              </ul>
+
+              <!-- Upload file -->
+              <div id="tab-upload">
+                <input type="file" name="imageFile" id="imageFile"
+                  class="form-control" accept="image/*" />
+                <div id="previewWrap" class="mt-2 d-none">
+                  <img id="previewImg" src="#" alt="preview"
+                    class="img-thumbnail" style="max-height:120px" />
+                </div>
+              </div>
+
+              <!-- URL nhập tay -->
+              <div id="tab-url" class="d-none">
+                <input type="text" name="imageUrl" id="imageUrl"
+                  class="form-control"
+                  placeholder="https://... hoặc /images/ten-file.jpg"
+                  value="<%= old.imageUrl || '' %>" />
+              </div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-success px-4">
+                <i class="bi bi-plus-lg me-1"></i>Add
+              </button>
+              <button type="reset" class="btn btn-outline-secondary px-4"
+                      id="resetFormBtn">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ BẢNG DANH SÁCH CÂY ════════════════════════════════ -->
+  <div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="h5 fw-bold mb-0">
+      <i class="bi bi-table me-2 text-success"></i>
+      All Trees
+      <span class="badge bg-success ms-1"><%= trees.length %></span>
+    </h2>
+    <% if (trees.length > 0) { %>
+    <form action="/reset" method="POST"
+          onsubmit="return confirm('Xoá toàn bộ? Không thể hoàn tác!')">
+      <button class="btn btn-danger btn-sm">
+        <i class="bi bi-trash3 me-1"></i>Reset All
+      </button>
+    </form>
+    <% } %>
+  </div>
+
+  <% if (trees.length === 0) { %>
+    <div class="text-center text-muted py-5 border rounded-3 bg-white">
+      <i class="bi bi-tree display-4 d-block mb-3"></i>
+      No trees yet. Add one above!
+    </div>
+  <% } else { %>
+  <div class="table-responsive">
+    <table class="table table-bordered table-hover align-middle bg-white shadow-sm">
+      <thead class="table-success">
+        <tr>
+          <th style="width:50px">Id</th>
+          <th>Name</th>
+          <th style="width:110px">Image</th>
+          <th>Description</th>
+          <th style="width:90px" class="text-center">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% trees.forEach((tree, i) => { %>
+          <%
+            let imgSrc = '/images/no-image.png';
+            if (tree.image && tree.image.trim()) imgSrc = tree.image.trim();
+          %>
+          <tr>
+            <td class="text-center fw-semibold text-muted"><%= i + 1 %></td>
+            <td class="fw-medium"><%= tree.treename %></td>
+            <td class="text-center">
+              <img src="<%= imgSrc %>" alt="<%= tree.treename %>"
+                class="thumb-img"
+                onerror="this.onerror=null;this.src='https://placehold.co/80x60/d8f3dc/2d6a4f?text=N/A'" />
+            </td>
+            <td class="text-muted small"><%= tree.description %></td>
+            <td class="text-center">
+              <!-- Edit -->
+              <a href="/edit/<%= tree._id %>"
+                class="btn btn-sm btn-outline-primary me-1"
+                title="Edit">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <!-- Delete -->
+              <form action="/delete/<%= tree._id %>" method="POST"
+                    class="d-inline"
+                    onsubmit="return confirm('Xoá cây này?')">
+                <button class="btn btn-sm btn-outline-danger" title="Delete">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% } %>
+
+  <!-- ══ PHÂN TRANG ════════════════════════════════════════ -->
+  <% if (pagination.totalPages > 1) { %>
+  <div class="d-flex align-items-center justify-content-between mt-3 flex-wrap gap-2">
+
+    <!-- Thông tin -->
+    <small class="text-muted">
+      Trang <strong><%= pagination.page %></strong> /
+      <strong><%= pagination.totalPages %></strong>
+      &nbsp;·&nbsp;
+      Tổng <strong><%= pagination.total %></strong> cây
+    </small>
+
+    <!-- Nút phân trang -->
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+
+        <!-- Prev -->
+        <li class="page-item <%= pagination.hasPrev ? '' : 'disabled' %>">
+          <a class="page-link" href="/?page=<%= pagination.page - 1 %>">
+            <i class="bi bi-chevron-left"></i>
+          </a>
+        </li>
+
+        <!-- Số trang -->
+        <% for (let p = 1; p <= pagination.totalPages; p++) { %>
+          <li class="page-item <%= p === pagination.page ? 'active' : '' %>">
+            <a class="page-link" href="/?page=<%= p %>"><%= p %></a>
+          </li>
+        <% } %>
+
+        <!-- Next -->
+        <li class="page-item <%= pagination.hasNext ? '' : 'disabled' %>">
+          <a class="page-link" href="/?page=<%= pagination.page + 1 %>">
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        </li>
+
+      </ul>
+    </nav>
+  </div>
+  <% } else if (pagination.total > 0) { %>
+  <small class="text-muted d-block mt-2">
+    Tổng <strong><%= pagination.total %></strong> cây
+  </small>
+  <% } %>
+
+</div>
+
+<!-- ── Scripts ─────────────────────────────────────────────── -->
+<script>
+// Chuyển tab Upload / URL
+function switchTab(tab, btn) {
+  document.querySelectorAll('#imgTab .nav-link').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-upload').classList.toggle('d-none', tab !== 'upload');
+  document.getElementById('tab-url').classList.toggle('d-none', tab !== 'url');
+}
+
+// Preview ảnh khi chọn file
+document.getElementById('imageFile').addEventListener('change', function () {
+  const wrap = document.getElementById('previewWrap');
+  const img  = document.getElementById('previewImg');
+  if (this.files && this.files[0]) {
+    img.src = URL.createObjectURL(this.files[0]);
+    wrap.classList.remove('d-none');
+  } else {
+    wrap.classList.add('d-none');
+  }
+});
+
+// Client-side validation
+document.getElementById('addForm').addEventListener('submit', function (e) {
+  let valid = true;
+  ['treename', 'description'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el.value.trim()) { el.classList.add('is-invalid'); valid = false; }
+    else el.classList.remove('is-invalid');
+  });
+  if (!valid) e.preventDefault();
+});
+
+['treename','description'].forEach(id => {
+  document.getElementById(id).addEventListener('input', function () {
+    this.classList.remove('is-invalid');
+  });
+});
+
+// Reset form
+document.getElementById('resetFormBtn').addEventListener('click', function () {
+  document.getElementById('previewWrap').classList.add('d-none');
+  ['treename','description'].forEach(id =>
+    document.getElementById(id).classList.remove('is-invalid','is-valid'));
+});
+</script>
+
+<%- include('partials/footer') %>
